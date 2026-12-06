@@ -98,6 +98,42 @@ let test_attack_overkill _ =
   assert_equal 0 result.Enemy.health;
   assert_bool "enemy dead" (Enemy.is_dead result)
 
+(** [test_kinds] verifies all kinds have intentionally different roles. *)
+let test_kinds _ =
+  assert_equal 35 (Tower.price Tower.Sniper);
+  assert_equal 25 (Tower.price Tower.Rapid);
+  assert_equal 22 (Tower.base_damage Tower.Sniper);
+  assert_equal 6 (Tower.base_damage Tower.Rapid);
+  assert_equal 3 (Tower.attack_interval Tower.Sniper)
+
+(** [test_upgrades] checks costs, bonuses and maximum level. *)
+let test_upgrades _ =
+  let tower = Tower.create (pos 1 1) in
+  assert_equal 25 (Tower.upgrade_cost tower);
+  let second = match Tower.upgrade tower with
+    | Ok tower -> tower
+    | Error e -> assert_failure e
+  in
+  assert_equal 2 second.Tower.level;
+  assert_equal 15 second.Tower.damage;
+  let third = match Tower.upgrade second with
+    | Ok tower -> tower
+    | Error e -> assert_failure e
+  in
+  assert_equal 3 third.Tower.level;
+  assert_bool "max level" (Result.is_error (Tower.upgrade third))
+
+(** [test_cooldown] verifies sniper fires once per three ticks. *)
+let test_cooldown _ =
+  let tower = Tower.create_kind Tower.Sniper (pos 1 1) in
+  let fired = Tower.after_tick tower ~fired:true in
+  assert_equal 2 fired.Tower.cooldown;
+  let one = Tower.after_tick fired ~fired:false in
+  assert_equal 1 one.Tower.cooldown;
+  assert_bool "not ready" (not (Tower.ready one));
+  assert_bool "ready after recovery"
+    (Tower.ready (Tower.after_tick one ~fired:false))
+
 let suite =
   "Tower and Combat Tests" >::: [
     "tower initialization" >:: test_tower_initialization;
@@ -110,6 +146,9 @@ let suite =
     "attack damage" >:: test_attack_damage;
     "repeated attacks" >:: test_repeated_attacks;
     "attack overkill" >:: test_attack_overkill;
+    "tower types" >:: test_kinds;
+    "tower upgrades" >:: test_upgrades;
+    "tower cooldown" >:: test_cooldown;
   ]
 
 let () = run_test_tt_main suite
