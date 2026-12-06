@@ -134,6 +134,36 @@ let test_cooldown _ =
   assert_bool "ready after recovery"
     (Tower.ready (Tower.after_tick one ~fired:false))
 
+    (** [test_enemy_kinds] checks tank speed and runner health. *)
+let test_enemy_kinds _ =
+  let route = [pos 0 0; pos 1 0; pos 2 0] in
+  let tank = Enemy.spawn 1 Enemy.Tank route in
+  let after_one = Enemy.move tank ~path_length:3 in
+  assert_equal 0 after_one.Enemy.path_index;
+  assert_equal 1 (Enemy.move after_one ~path_length:3).Enemy.path_index;
+  assert_equal 18 (Enemy.max_health Enemy.Runner);
+  assert_equal 25 (Enemy.bounty Enemy.Tank)
+
+(** [test_special_kinds] checks the distinctive new weapons and enemy rules. *)
+let test_special_kinds _ =
+  let route = [pos 0 0; pos 1 0; pos 2 0; pos 3 0] in
+  let shield = Enemy.spawn 0 Enemy.Shield route in
+  assert_equal 49 (Enemy.take_damage shield 10).Enemy.health;
+  assert_equal 54 (Enemy.take_damage shield 1).Enemy.health;
+  assert_equal 55 (Enemy.take_damage shield 0).Enemy.health;
+  let rapid = Tower.create_kind Tower.Rapid (pos 0 0) in
+  assert_equal 18 (Tower.attack rapid (Enemy.create 1)).Enemy.health;
+  assert_equal 51 (Tower.attack rapid shield).Enemy.health;
+  let runner = Enemy.spawn 2 Enemy.Runner route in
+  assert_equal 2 (Enemy.move runner ~path_length:4).Enemy.path_index;
+  let titan = Enemy.spawn 3 Enemy.Titan route in
+  assert_equal 240 titan.Enemy.health;
+  let titan = Enemy.move titan ~path_length:4 in
+  let titan = Enemy.move titan ~path_length:4 in
+  assert_equal 0 titan.Enemy.path_index;
+  assert_equal 1 (Enemy.move titan ~path_length:4).Enemy.path_index;
+  assert_equal 45 (Tower.price Tower.Mortar);
+  assert_equal 50 (Tower.price Tower.Tesla)
 let suite =
   "Tower and Combat Tests" >::: [
     "tower initialization" >:: test_tower_initialization;
@@ -149,6 +179,8 @@ let suite =
     "tower types" >:: test_kinds;
     "tower upgrades" >:: test_upgrades;
     "tower cooldown" >:: test_cooldown;
+    "enemy types" >:: test_enemy_kinds;
+    "special combat" >:: test_special_kinds;
   ]
 
 let () = run_test_tt_main suite
