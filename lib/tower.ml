@@ -5,13 +5,8 @@ type kind = Cannon | Sniper | Rapid | Mortar | Tesla
 type targeting = First | Last | Strongest
 
 type t = {
-  position : position;
-  range : float;
-  damage : int;
-  cost : int;
-  kind : kind;
-  level : int;
-  targeting : targeting;
+  position : position; range : float; damage : int; cost : int;
+  kind : kind; level : int; targeting : targeting; cooldown : int;
 }
 
 (** [cost] is the basic cannon's price, retained for MS2 compatibility. *)
@@ -29,6 +24,9 @@ let base_damage = function Cannon -> 10 | Sniper -> 22 | Rapid -> 6 | Mortar -> 
 (** [base_range kind] is a level-one tower's range in tiles. *)
 let base_range = function Cannon -> 2.5 | Sniper -> 4.2 | Rapid -> 2.1 | Mortar -> 3.3 | Tesla -> 2.8
 
+(** [attack_interval kind] is the number of ticks between attacks. *)
+let attack_interval = function Cannon -> 1 | Sniper -> 3 | Rapid -> 1 | Mortar -> 3 | Tesla -> 2
+
 (** [upgrade_cost tower] is the gold required to raise its level by one. *)
 let upgrade_cost tower = 15 * tower.level + (price tower.kind / 2)
 
@@ -42,7 +40,7 @@ let refund tower =
 (** [create_kind kind position] constructs a level-one tower at [position]. *)
 let create_kind kind position =
   { position; range = base_range kind; damage = base_damage kind;
-    cost = price kind; kind; level = 1; targeting = First }
+    cost = price kind; kind; level = 1; targeting = First; cooldown = 0 }
 
 (** [create position] constructs a basic cannon. *)
 let create position = create_kind Cannon position
@@ -64,3 +62,11 @@ let upgrade tower =
 
 (** [set_targeting tower targeting] chooses how the tower prioritizes targets. *)
 let set_targeting tower targeting = { tower with targeting }
+
+(** [ready tower] holds when the tower may fire now. *)
+let ready tower = tower.cooldown = 0
+
+(** [after_tick tower ~fired] updates the cooldown after one combat tick. *)
+let after_tick tower ~fired =
+  if fired then { tower with cooldown = attack_interval tower.kind - 1 }
+  else { tower with cooldown = max 0 (tower.cooldown - 1) }
