@@ -1,11 +1,37 @@
+type kind = Cannon | Sniper | Rapid | Mortar | Tesla
+
 type t = {
   position : Game_types.position;
   range : float;
   damage : int;
   cost : int;
+  kind : kind;
+  level : int;
 }
 
+(** The default cannon cost. *)
 val cost : int
+
+(** [name kind] is the kind's display name. *)
+val name : kind -> string
+
+(** [price kind] is its construction price. *)
+val price : kind -> int
+
+(** [base_damage kind] is its level-one damage. *)
+val base_damage : kind -> int
+
+(** [base_range kind] is its level-one range in tiles. *)
+val base_range : kind -> float
+
+(** [create position] constructs a cannon. *)
 val create : Game_types.position -> t
+
+(** [create_kind kind position] constructs a specific kind of tower. *)
+val create_kind : kind -> Game_types.position -> t
+
+(** [in_range tower position] checks whether a target is in firing range. *)
 val in_range : t -> Game_types.position -> bool
+
+(** [attack tower enemy] applies a shot. *)
 val attack : t -> Enemy.t -> Enemy.t
