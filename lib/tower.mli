@@ -35,3 +35,12 @@ val in_range : t -> Game_types.position -> bool
 
 (** [attack tower enemy] applies a shot. *)
 val attack : t -> Enemy.t -> Enemy.t
+
+(** [upgrade_cost tower] is the price of its next upgrade. *)
+val upgrade_cost : t -> int
+
+(** [refund tower] returns half the total construction and upgrade cost. *)
+val refund : t -> int
+
+(** [upgrade tower] returns an improved tower, or an error at level three. *)
+val upgrade : t -> (t, string) result

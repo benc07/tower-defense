@@ -26,6 +26,16 @@ let base_damage = function Cannon -> 10 | Sniper -> 22 | Rapid -> 6 | Mortar -> 
 (** [base_range kind] is a level-one tower's range in tiles. *)
 let base_range = function Cannon -> 2.5 | Sniper -> 4.2 | Rapid -> 2.1 | Mortar -> 3.3 | Tesla -> 2.8
 
+(** [upgrade_cost tower] is the gold required to raise its level by one. *)
+let upgrade_cost tower = 15 * tower.level + (price tower.kind / 2)
+
+(** [refund tower] is half the total gold invested in the tower and upgrades. *)
+let refund tower =
+  let total = price tower.kind in
+  let total = if tower.level >= 2 then total + 15 + price tower.kind / 2 else total in
+  let total = if tower.level >= 3 then total + 30 + price tower.kind / 2 else total in
+  total / 2
+
 (** [create_kind kind position] constructs a level-one tower at [position]. *)
 let create_kind kind position =
   { position; range = base_range kind; damage = base_damage kind;
@@ -41,3 +51,10 @@ let in_range tower p =
 
 let attack tower enemy =
   Enemy.take_damage enemy tower.damage
+
+(** [upgrade tower] adds damage and range, unless it is already level three. *)
+let upgrade tower =
+  if tower.level >= 3 then Error "Tower is already at maximum level"
+  else Ok { tower with level = tower.level + 1;
+                       damage = tower.damage + base_damage tower.kind / 2;
+                       range = tower.range +. 0.4 }
