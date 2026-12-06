@@ -45,13 +45,16 @@ let create_kind kind position =
 (** [create position] constructs a basic cannon. *)
 let create position = create_kind Cannon position
 
+(** [in_range tower p] checks Euclidean distance to [p]. *)
 let in_range tower p =
   let dx = float_of_int (tower.position.x - p.x) in
   let dy = float_of_int (tower.position.y - p.y) in
   dx *. dx +. dy *. dy <= tower.range *. tower.range
 
+(** [attack tower enemy] applies a shot to the given enemy (two hits for Rapid). *)
 let attack tower enemy =
-  Enemy.take_damage enemy tower.damage
+  let damaged = Enemy.take_damage enemy tower.damage in
+  if tower.kind = Rapid then Enemy.take_damage damaged tower.damage else damaged
 
 (** [upgrade tower] adds damage and range, unless it is already level three. *)
 let upgrade tower =

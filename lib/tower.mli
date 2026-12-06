@@ -33,7 +33,7 @@ val create_kind : kind -> Game_types.position -> t
 (** [in_range tower position] checks whether a target is in firing range. *)
 val in_range : t -> Game_types.position -> bool
 
-(** [attack tower enemy] applies a shot. *)
+(** [attack tower enemy] applies a shot (two hits for Rapid). *)
 val attack : t -> Enemy.t -> Enemy.t
 
 (** [upgrade_cost tower] is the price of its next upgrade. *)
