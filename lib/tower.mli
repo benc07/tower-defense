@@ -1,5 +1,7 @@
 type kind = Cannon | Sniper | Rapid | Mortar | Tesla
 
+type targeting = First | Last | Strongest
+
 type t = {
   position : Game_types.position;
   range : float;
@@ -7,6 +9,7 @@ type t = {
   cost : int;
   kind : kind;
   level : int;
+  targeting : targeting;
 }
 
 (** The default cannon cost. *)
@@ -44,3 +47,6 @@ val refund : t -> int
 
 (** [upgrade tower] returns an improved tower, or an error at level three. *)
 val upgrade : t -> (t, string) result
+
+(** [set_targeting tower mode] changes its target priority. *)
+val set_targeting : t -> targeting -> t
