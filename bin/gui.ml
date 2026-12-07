@@ -24,6 +24,77 @@ let board_width = 780
 let board_height = 580
 let panel_left = 842
 let panel_width = 362
+let viewport_scale = ref 1.0
+let viewport_x = ref 0
+let viewport_y = ref 0
+
+let scaled_coordinate offset value =
+  offset + int_of_float (float_of_int value *. !viewport_scale)
+
+let scaled_length value =
+  max 1 (int_of_float (float_of_int value *. !viewport_scale))
+
+let update_viewport () =
+  let width = max 1 (size_x ()) and height = max 1 (size_y ()) in
+  let scale =
+    min
+      (float_of_int width /. float_of_int window_width)
+      (float_of_int height /. float_of_int window_height)
+  in
+  viewport_scale := scale;
+  viewport_x := (width - scaled_length window_width) / 2;
+  viewport_y := (height - scaled_length window_height) / 2
+
+let logical_mouse_position x y =
+  ( int_of_float (float_of_int (x - !viewport_x) /. !viewport_scale),
+    int_of_float (float_of_int (y - !viewport_y) /. !viewport_scale) )
+
+let fill_rect x y width height =
+  Graphics.fill_rect
+    (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y)
+    (scaled_length width) (scaled_length height)
+
+let draw_rect x y width height =
+  Graphics.draw_rect
+    (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y)
+    (scaled_length width) (scaled_length height)
+
+let moveto x y =
+  Graphics.moveto (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y)
+
+let lineto x y =
+  Graphics.lineto (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y)
+
+let fill_circle x y radius =
+  Graphics.fill_circle (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y) (scaled_length radius)
+
+let draw_circle x y radius =
+  Graphics.draw_circle (scaled_coordinate !viewport_x x)
+    (scaled_coordinate !viewport_y y) (scaled_length radius)
+
+let fill_poly points =
+  Graphics.fill_poly
+    (Array.map
+       (fun (x, y) ->
+         (scaled_coordinate !viewport_x x, scaled_coordinate !viewport_y y))
+       points)
+
+let set_line_width width = Graphics.set_line_width (scaled_length width)
+
+let text_size text =
+  let width, height = Graphics.text_size text in
+  ( int_of_float (float_of_int width /. !viewport_scale),
+    int_of_float (float_of_int height /. !viewport_scale) )
+
+let clear_canvas color =
+  set_color color;
+  Graphics.fill_rect 0 0 (size_x ()) (size_y ())
+
 let bg = rgb 13 22 35
 let panel_bg = rgb 24 36 52
 let card_bg = rgb 33 49 68
@@ -794,7 +865,7 @@ let draw_effects game previous fraction =
 (** [draw game previous fraction hover selected panel_view autoplay message]
     redraws the whole scene. *)
 let draw game previous fraction hover selected panel_view autoplay message =
-  fill_box bg { rx = 0; ry = 0; rw = window_width; rh = window_height };
+  clear_canvas bg;
   draw_title ();
   draw_grid game hover selected;
   let map = Game.map game in
@@ -908,7 +979,7 @@ let map_preview rect map_result =
 (** [draw_menu previews choice difficulty message] draws aligned map and
     difficulty cards. *)
 let draw_menu previews choice difficulty message =
-  fill_box bg { rx = 0; ry = 0; rw = window_width; rh = window_height };
+  clear_canvas bg;
   draw_title ();
   write white 64 690 "SELECT MAP";
   write white 834 690 "SELECT DIFFICULTY";
@@ -955,7 +1026,7 @@ let draw_menu previews choice difficulty message =
 
 (** [draw_help_page ()] displays an illustrated guide and shortcut tiles. *)
 let draw_help_page () =
-  fill_box bg { rx = 0; ry = 0; rw = window_width; rh = window_height };
+  clear_canvas bg;
   draw_title ();
   write white 64 682 "HOW TO PLAY";
   write soft 64 654
@@ -1114,6 +1185,7 @@ let draw_dialog overlay =
 let run initial =
   open_graph (Printf.sprintf " %dx%d" window_width window_height);
   set_window_title "Tower Defense";
+  update_viewport ();
   auto_synchronize false;
   let previews =
     List.map
@@ -1375,11 +1447,15 @@ let run initial =
   in
   (try
      while !running do
+       update_viewport ();
        let event = wait_next_event [ Poll ] in
+       let mouse_x, mouse_y =
+         logical_mouse_position event.mouse_x event.mouse_y
+       in
        if event.button && not !mouse_down then
-         if !overlay <> Normal then click_overlay event.mouse_x event.mouse_y
-         else if !menu then click_menu event.mouse_x event.mouse_y
-         else click_game event.mouse_x event.mouse_y;
+         if !overlay <> Normal then click_overlay mouse_x mouse_y
+         else if !menu then click_menu mouse_x mouse_y
+         else click_game mouse_x mouse_y;
        mouse_down := event.button;
        if event.keypressed then key (read_key ());
        let now = Unix.gettimeofday () in
@@ -1396,7 +1472,7 @@ let run initial =
            (if !menu then draw_menu previews !map_choice !difficulty !message
             else
               let hover =
-                mouse_tile (Game.map !game) event.mouse_x event.mouse_y
+                mouse_tile (Game.map !game) mouse_x mouse_y
               in
               let fraction =
                 min 1.0 (max 0.0 ((now -. !animation_start) /. interval))
