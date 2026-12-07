@@ -1,3 +1,2 @@
-(** Mouse-driven MS2 user interface using the OCaml Graphics library. *)
-
 val run : Game.t -> unit
+(** [run game] opens an interactive graphical window for the given game. *)
